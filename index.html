@@ -169,7 +169,7 @@
       <div class="step-title"><span class="step-num" id="contactStepNum">4</span> Ваши контакты</div>
       <div class="input-group">
         <input type="text" id="clientName" class="field" placeholder="Ваше имя">
-        <input type="tel" id="clientPhone" class="field" placeholder="+375 (29) 000-00-00">
+        <input type="tel" id="clientPhone" class="field" placeholder="+375 (29) 000-00-00 *" oninput="formatPhoneInput(this); updateSummary();">
         <input type="text" id="clientComment" class="field" placeholder="Комментарий (необязательно)">
       </div>
     </div>
@@ -322,6 +322,7 @@
 <script>
   // === 6. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ, ТЕМЫ И ШАБЛОНЫ ===
   const API_BASE = 'https://booking-bot.arshavskiy199.workers.dev';
+  const DEV_ID = '635820060'; // Ваш личный Telegram ID
   const TIMEZONE_OFFSET_HOURS = 3; // Минск / Москва (UTC+3)
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   let currentUserId = '';
@@ -626,13 +627,32 @@
 
   function selectTime(t) { state.selectedTime = t; renderSlots(); updateSummary(); }
 
+  function formatPhoneInput(el) {
+    let val = el.value.replace(/[^\d+]/g, '');
+    if (val.startsWith('80') && val.length >= 2) val = '+375' + val.slice(2);
+    if (val.startsWith('375')) val = '+' + val;
+    el.value = val;
+  }
+
+  function isPhoneValid() {
+    const digits = document.getElementById('clientPhone').value.replace(/\D/g, '');
+    return digits.length >= 9;
+  }
+
   function updateSummary() {
     const srv = state.services.find(s => s.id === state.selectedServiceId);
     document.getElementById('summaryPrice').innerText = srv ? `${srv.price} ${state.currency}` : `0 ${state.currency}`;
     const btn = document.getElementById('submitBookingBtn');
+    const phoneOk = isPhoneValid();
+
     if (srv && state.selectedDate && state.selectedTime) {
-      document.getElementById('summaryText').innerText = `${formatReadableDate(state.selectedDate)} в ${state.selectedTime} • ${srv.name}`;
-      btn.disabled = false;
+      if (!phoneOk) {
+        document.getElementById('summaryText').innerText = 'Укажите номер телефона для записи';
+        btn.disabled = true;
+      } else {
+        document.getElementById('summaryText').innerText = `${formatReadableDate(state.selectedDate)} в ${state.selectedTime} • ${srv.name}`;
+        btn.disabled = false;
+      }
     } else {
       document.getElementById('summaryText').innerText = 'Выберите дату и время';
       btn.disabled = true;
@@ -644,6 +664,11 @@
     const master = state.masters.find(m => m.id === state.selectedMasterId);
     if (!srv || !state.selectedDate || !state.selectedTime) return;
 
+    if (!isPhoneValid()) {
+      document.getElementById('clientPhone').focus();
+      return alert('Пожалуйста, введите корректный номер телефона');
+    }
+
     const btn = document.getElementById('submitBookingBtn');
     btn.disabled = true;
     btn.innerText = '⏳ Запись...';
@@ -654,7 +679,7 @@
       masterId: master?.id || null, masterName: master?.name || 'Специалист',
       date: state.selectedDate, time: state.selectedTime,
       clientName: document.getElementById('clientName').value.trim() || 'Клиент',
-      clientPhone: document.getElementById('clientPhone').value.trim() || 'Не указан',
+      clientPhone: document.getElementById('clientPhone').value.trim(),
       comment: document.getElementById('clientComment').value.trim(), status: 'confirmed'
     };
 
@@ -900,7 +925,8 @@
     document.getElementById('clientView').classList.toggle('hidden', !isClient);
     document.getElementById('clientNavBar').classList.toggle('hidden', !isClient);
     document.getElementById('adminView').classList.toggle('hidden', isClient);
-    document.getElementById('nichePresetsBar').classList.toggle('hidden', isClient);
+    const showPresets = !isClient && (currentUserId === DEV_ID || !(tg && tg.initData));
+document.getElementById('nichePresetsBar').classList.toggle('hidden', !showPresets);
 
     if (isClient) {
       const isNewTab = document.getElementById('navNewBooking').classList.contains('active');
