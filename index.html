@@ -6,7 +6,6 @@
   <title>Онлайн-запись</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    /* === 1. БАЗОВЫЕ ЦВЕТА И ШАПКА === */
     :root {
       --bg: #0f172a; --card: #1e293b; --card-alt: #0b1120; --border: #334155;
       --accent: #6366f1; --accent-soft: rgba(99, 102, 241, 0.16); --accent-text: #a5b4fc;
@@ -32,8 +31,6 @@
     .niche-bar::-webkit-scrollbar { display: none; }
     .niche-chip { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .niche-chip.active { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
-    /* КОНЕЦ БЛОКА 1 */
-    /* === 2. КАРТОЧКИ, КАЛЕНДАРЬ И КНОПКИ === */
     .container { max-width: 520px; margin: 0 auto; padding: 16px; }
     .step-section { margin-bottom: 20px; }
     .step-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -65,8 +62,10 @@
     .slot-btn { background: var(--card); border: 1.5px solid var(--border); color: var(--text); padding: 10px 4px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; }
     .slot-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
     .slot-btn.booked { background: var(--card-alt); border-color: transparent; color: var(--muted); opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
-    /* КОНЕЦ БЛОКА 2 */
-    /* === 3. ФОРМЫ, АДМИНКА И УВЕДОМЛЕНИЯ === */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-val { font-size: 18px; font-weight: 700; color: var(--accent-text); }
     .input-group { display: flex; flex-direction: column; gap: 10px; }
     .field { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 11px 13px; border-radius: 10px; font-size: 14px; outline: none; }
     .field:focus { border-color: var(--accent); }
@@ -105,12 +104,11 @@
     input[type="file"] { display: none; }
     .loader-bar { text-align: center; padding: 8px; font-size: 12px; color: var(--accent-text); background: var(--accent-soft); }
     .cancel-note { font-size: 11px; color: var(--muted); margin-top: 8px; background: var(--card-alt); padding: 8px; border-radius: 8px; }
+    .master-admin-card { background: var(--card-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 8px; }
   </style>
 </head>
-<!-- КОНЕЦ БЛОКА 3 -->
 <body>
 
-<!-- === 4. ЭКРАН КЛИЕНТА (ШАПКА, ЗАПИСЬ, МОИ ЗАПИСИ) === -->
 <div id="syncBanner" class="loader-bar hidden">⏳ Синхронизация расписания...</div>
 
 <header>
@@ -189,8 +187,6 @@
     <button class="btn-main" id="submitBookingBtn" onclick="confirmBooking()" disabled>Записаться</button>
   </div>
 </div>
-<!-- КОНЕЦ БЛОКА 4 -->
-<!-- === 5. ПАНЕЛЬ МАСТЕРА / АДМИНКА === -->
 <div class="container hidden" id="adminView">
   <button class="btn-save" id="saveConfigBtn" onclick="saveConfigToCloud()">💾 Сохранить все настройки в облако</button>
 
@@ -202,12 +198,23 @@
   </div>
 
   <div id="adminBookingsTab">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label" id="statMonthLabel">Записей за месяц</div>
+        <div class="stat-val" id="statMonthCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Выручка за месяц</div>
+        <div class="stat-val" id="statMonthRevenue">0 BYN</div>
+      </div>
+    </div>
     <div id="adminBookingsList"></div>
   </div>
 
   <div id="adminScheduleTab" class="hidden">
     <div class="admin-box">
-      <div class="admin-box-title">🗓 Рабочие дни недели</div>
+      <div class="admin-box-title">🗓 Общие рабочие дни студии</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">Если у мастера не задан личный график во вкладке «Услуги», действует это расписание:</div>
       <div class="days-toggle-grid" id="workDaysGrid"></div>
     </div>
 
@@ -268,12 +275,13 @@
     <div id="adminServicesList" class="services-list" style="margin-bottom: 16px;"></div>
 
     <div class="admin-box">
-      <div class="admin-box-title">👤 Специалисты (если пусто — шаг скрыт)</div>
+      <div class="admin-box-title">👤 Специалисты и их рабочие смены</div>
+      <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">Настройте личные рабочие дни для каждого мастера (если список пуст — шаг скрыт):</div>
       <div style="display: flex; gap: 8px; margin-bottom: 10px;">
         <input type="text" id="newMasterName" class="field" placeholder="Имя мастера">
         <button class="btn-main" style="padding: 10px 14px;" onclick="addNewMaster()">+</button>
       </div>
-      <div id="adminMastersList" class="services-list"></div>
+      <div id="adminMastersList"></div>
     </div>
   </div>
 
@@ -318,12 +326,10 @@
     <button class="btn-main" style="width: 100%;" onclick="closeSuccessModal()">Отлично</button>
   </div>
 </div>
-<!-- КОНЕЦ БЛОКА 5 -->
 <script>
-  // === 6. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ, ТЕМЫ И ШАБЛОНЫ ===
   const API_BASE = 'https://booking-bot.arshavskiy199.workers.dev';
-  const DEV_ID = '635820060'; // Ваш личный Telegram ID
-  const TIMEZONE_OFFSET_HOURS = 3; // Минск / Москва (UTC+3)
+  const DEV_ID = '635820060'; // Впишите сюда свой личный Telegram ID для доступа к пресетам ниш
+  const TIMEZONE_OFFSET_HOURS = 3;
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   let currentUserId = '';
   let isAdminUser = false;
@@ -369,13 +375,11 @@
   }
 
   const NICHES = {
-    nails: { theme: 'roseBeauty', icon: '💅', name: 'LUNA NAILS STUDIO', address: 'ул. Первомайская, 28', currency: 'BYN', workDays: new Array(1,2,3,4,5,6), masters: [{id:'m1',name:'Анна',role:'Топ-мастер',avatar:'👩🏼'},{id:'m2',name:'Катя',role:'Мастер',avatar:'👩🏻'}], services: [{id:'s1',name:'Маникюр + гель-лак',duration:90,price:55},{id:'s2',name:'Комби-маникюр',duration:45,price:30}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:false},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
-    barber: { theme: 'goldBarber', icon: '💈', name: 'BROTHERHOOD BARBER', address: 'пр-т Мира, 14', currency: 'BYN', workDays: new Array(1,2,3,4,5,6,0), masters: [{id:'b1',name:'Артём',role:'Старший барбер',avatar:'🧔🏻'},{id:'b2',name:'Максим',role:'Барбер',avatar:'👨🏻'}], services: [{id:'bs1',name:'Мужская стрижка',duration:45,price:35},{id:'bs2',name:'Стрижка + борода',duration:75,price:55}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:false},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
+    nails: { theme: 'roseBeauty', icon: '💅', name: 'LUNA NAILS STUDIO', address: 'ул. Первомайская, 28', currency: 'BYN', workDays: new Array(1,2,3,4,5,6), masters: [{id:'m1',name:'Анна',role:'Топ-мастер',avatar:'👩🏼',workDays:new Array(1,3,5)},{id:'m2',name:'Катя',role:'Мастер',avatar:'👩🏻',workDays:new Array(2,4,6)}], services: [{id:'s1',name:'Маникюр + гель-лак',duration:90,price:55},{id:'s2',name:'Комби-маникюр',duration:45,price:30}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:false},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
+    barber: { theme: 'goldBarber', icon: '💈', name: 'BROTHERHOOD BARBER', address: 'пр-т Мира, 14', currency: 'BYN', workDays: new Array(1,2,3,4,5,6,0), masters: [{id:'b1',name:'Артём',role:'Старший барбер',avatar:'🧔🏻',workDays:new Array(1,2,3,4,5)},{id:'b2',name:'Максим',role:'Барбер',avatar:'👨🏻',workDays:new Array(3,4,5,6,0)}], services: [{id:'bs1',name:'Мужская стрижка',duration:45,price:35},{id:'bs2',name:'Стрижка + борода',duration:75,price:55}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:false},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
     carwash: { theme: 'darkIndigo', icon: '🚗', name: 'AQUA DETAILING', address: 'ул. Космонавтов, 5', currency: 'BYN', workDays: new Array(1,2,3,4,5,6,0), masters: new Array(), services: [{id:'cw1',name:'Комплексная мойка',duration:60,price:45},{id:'cw2',name:'Нано-мойка + воск',duration:90,price:70}], slots: [{time:'09:00',enabled:true},{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true}] },
     tutor: { theme: 'lightClean', icon: '📚', name: 'ENGLISH WITH ELENA', address: 'Онлайн в Zoom / Telegram', currency: 'BYN', workDays: new Array(1,2,3,4,5), masters: new Array(), services: [{id:'t1',name:'Пробный урок (40 мин)',duration:40,price:15},{id:'t2',name:'Занятие (60 мин)',duration:60,price:35}], slots: [{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] }
   };
-  // КОНЕЦ БЛОКА 6
-  // === 7. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ===
   let state = {
     bizName: '', bizAddress: '', bizIcon: '💅', bizLogoDataUrl: null, currency: 'BYN', customAccent: null,
     workDays: new Array(1,2,3,4,5,6), services: new Array(), masters: new Array(),
@@ -400,6 +404,14 @@
     return Date.UTC(y, m - 1, d, hh - TIMEZONE_OFFSET_HOURS, mm, 0);
   }
 
+  function getActiveWorkDays() {
+    if (state.masters.length > 0 && state.selectedMasterId) {
+      const m = state.masters.find(x => x.id === state.selectedMasterId);
+      if (m && Array.isArray(m.workDays) && m.workDays.length > 0) return m.workDays;
+    }
+    return state.workDays;
+  }
+
   function formatIsoDate(d) {
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
@@ -411,12 +423,14 @@
   function setDefaultDate() {
     const today = new Date();
     state.calYear = today.getFullYear(); state.calMonth = today.getMonth();
+    const activeDays = getActiveWorkDays();
     let probe = new Date(today);
-    for (let i = 0; i < 14; i++) {
-      if (state.workDays.includes(probe.getDay())) { state.selectedDate = formatIsoDate(probe); break; }
+    state.selectedDate = null;
+    for (let i = 0; i < 21; i++) {
+      if (activeDays.includes(probe.getDay())) { state.selectedDate = formatIsoDate(probe); break; }
       probe.setDate(probe.getDate() + 1);
     }
-    document.getElementById('blockDateInput').value = state.selectedDate;
+    if (state.selectedDate) document.getElementById('blockDateInput').value = state.selectedDate;
   }
 
   function loadNiche(key, btnEl) {
@@ -435,9 +449,9 @@
     state.slots = JSON.parse(JSON.stringify(cfg.slots));
     state.blockedByDate = {};
 
-    setDefaultDate();
     state.selectedServiceId = state.services[0]?.id || null;
     state.selectedMasterId = state.masters[0]?.id || null;
+    setDefaultDate();
     state.selectedTime = null;
 
     syncAdminInputs();
@@ -470,9 +484,9 @@
           Object.assign(state, data.config);
           applyTheme(data.config.themeKey || 'darkIndigo');
           if (data.config.customAccent) setCustomAccent(data.config.customAccent);
-          setDefaultDate();
           state.selectedServiceId = state.services[0]?.id || null;
           state.selectedMasterId = state.masters[0]?.id || null;
+          setDefaultDate();
           state.selectedTime = null;
           syncAdminInputs();
           renderBrandHeader();
@@ -521,8 +535,6 @@
       btn.innerText = oldText; btn.disabled = false;
     }
   }
-  // КОНЕЦ БЛОКА 7
-  // === 8. КАЛЕНДАРЬ, СЛОТЫ И СОЗДАНИЕ ЗАПИСИ КЛИЕНТОМ ===
   function changeMonth(delta) {
     state.calMonth += delta;
     if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
@@ -537,6 +549,7 @@
     const todayIso = formatIsoDate(todayZero);
     document.getElementById('prevMonthBtn').disabled = (state.calYear === today.getFullYear() && state.calMonth === today.getMonth());
 
+    const activeDays = getActiveWorkDays();
     const firstDay = new Date(state.calYear, state.calMonth, 1);
     const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
     let offset = firstDay.getDay() - 1; if (offset < 0) offset = 6;
@@ -547,7 +560,7 @@
       const dObj = new Date(state.calYear, state.calMonth, day);
       const iso = formatIsoDate(dObj);
       const isPast = dObj < todayZero;
-      const isDayOff = !state.workDays.includes(dObj.getDay());
+      const isDayOff = !activeDays.includes(dObj.getDay());
       const disabled = isPast || isDayOff;
       let cls = 'cal-day' + (isPast ? ' past' : (isDayOff ? ' dayoff' : '')) + (iso === todayIso ? ' today' : '') + (iso === state.selectedDate && !disabled ? ' selected' : '');
       html += `<button class="${cls}" ${disabled ? 'disabled' : `onclick="selectDate('${iso}')"`}><span>${day}</span>${!disabled ? '<span class="cal-dot"></span>' : ''}</button>`;
@@ -567,9 +580,7 @@
   function selectService(id) {
     state.selectedServiceId = id;
     state.selectedTime = null;
-    renderServices();
-    renderSlots();
-    updateSummary();
+    renderServices(); renderSlots(); updateSummary();
   }
 
   function renderMasters() {
@@ -589,10 +600,23 @@
         <div><div style="font-size:13px;font-weight:600;">${m.name}</div><div style="font-size:11px;color:var(--muted);">${m.role}</div></div>
       </div>`).join('');
   }
-  function selectMaster(id) { state.selectedMasterId = id; state.selectedTime = null; renderMasters(); renderSlots(); updateSummary(); }
+  function selectMaster(id) {
+    state.selectedMasterId = id;
+    state.selectedTime = null;
+    if (state.selectedDate) {
+      const [y, m, d] = state.selectedDate.split('-').map(Number);
+      const dow = new Date(y, m - 1, d).getDay();
+      if (!getActiveWorkDays().includes(dow)) setDefaultDate();
+    }
+    renderMasters(); renderCalendar(); renderSlots(); updateSummary();
+  }
 
   function renderSlots() {
     const container = document.getElementById('slotsList');
+    if (!state.selectedDate) {
+      container.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:var(--muted);font-size:13px;">Выберите свободную дату в календаре</div>';
+      return;
+    }
     const visibleSlots = state.slots.filter(s => s.enabled);
     const blockedToday = state.blockedByDate[state.selectedDate] || new Array();
     const currentSrv = state.services.find(s => s.id === state.selectedServiceId);
@@ -710,8 +734,6 @@
     }
   }
   function closeSuccessModal() { document.getElementById('successModal').style.display = 'none'; }
-  // КОНЕЦ БЛОКА 8
-  // === 9. МОИ ЗАПИСИ КЛИЕНТА (ОТМЕНА НЕ ПОЗЖЕ ЧЕМ ЗА 2 ЧАСА) ===
   function switchClientSubTab(tab) {
     const isNew = tab === 'new';
     document.getElementById('navNewBooking').classList.toggle('active', isNew);
@@ -791,8 +813,6 @@
       alert('Ошибка сети при отмене записи');
     }
   }
-  // КОНЕЦ БЛОКА 9
-  // === 10А. БРЕНДИНГ И НАСТРОЙКА РАСПИСАНИЯ В АДМИНКЕ ===
   function renderBrandHeader() {
     document.getElementById('headerName').innerText = state.bizName || 'Название компании';
     document.getElementById('headerAddress').innerText = state.bizAddress || 'Онлайн-запись';
@@ -916,60 +936,17 @@
     }
     renderAll();
   }
-  // КОНЕЦ БЛОКА 10А
-  // === 10Б. ВКЛАДКИ АДМИНКИ, УСЛУГИ, МАСТЕРА И ЗАПУСК ===
-  function switchMode(mode) {
-    const isClient = mode === 'client';
-    document.getElementById('btnClientMode').classList.toggle('active', isClient);
-    document.getElementById('btnAdminMode').classList.toggle('active', !isClient);
-    document.getElementById('clientView').classList.toggle('hidden', !isClient);
-    document.getElementById('clientNavBar').classList.toggle('hidden', !isClient);
-    document.getElementById('adminView').classList.toggle('hidden', isClient);
-    const showPresets = !isClient && (currentUserId === DEV_ID || !(tg && tg.initData));
-document.getElementById('nichePresetsBar').classList.toggle('hidden', !showPresets);
-
-    if (isClient) {
-      const isNewTab = document.getElementById('navNewBooking').classList.contains('active');
-      document.getElementById('clientBottomBar').classList.toggle('hidden', !isNewTab);
+  function toggleMasterWorkDay(masterId, dow) {
+    const m = state.masters.find(x => x.id === masterId);
+    if (!m) return;
+    if (!Array.isArray(m.workDays)) m.workDays = [...state.workDays];
+    if (m.workDays.includes(dow)) {
+      if (m.workDays.length <= 1) return;
+      m.workDays = m.workDays.filter(d => d !== dow);
     } else {
-      document.getElementById('clientBottomBar').classList.add('hidden');
-      renderAdmin();
+      m.workDays.push(dow);
     }
-  }
-
-  function switchAdminTab(tab) {
-    new Array('bookings','schedule','services','brand').forEach(t => {
-      document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
-      document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab').classList.toggle('hidden', t !== tab);
-    });
-  }
-
-  function renderAdmin() {
-    document.getElementById('bookingsCount').innerText = state.bookings.filter(b => b.status === 'confirmed').length;
-    document.getElementById('adminBookingsList').innerHTML = state.bookings.length ? state.bookings.map(b => `
-      <div class="booking-card">
-        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-          <div><b>📅 ${formatReadableDate(b.date)} • ${b.time}</b> (${b.duration || 60} мин)<div style="font-size:13px;color:var(--accent-text);">${b.serviceName} (${b.price} ${b.currency || state.currency})</div></div>
-          <span class="status-badge ${b.status==='confirmed'?'status-confirmed':'status-cancelled'}">${b.status==='confirmed'?'Активна':'Отменена'}</span>
-        </div>
-        <div style="font-size:13px;">👤 <b>${b.clientName}</b> • 📞 ${b.clientPhone}</div>
-        ${b.comment ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">💬 ${b.comment}</div>` : ''}
-        ${b.status==='confirmed' ? `<button class="btn-sm btn-danger-soft" style="width:100%;margin-top:8px;" onclick="cancelBooking('${b.id}')">❌ Отменить и освободить слот</button>` : ''}
-      </div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:20px;">Записей нет</div>';
-
-    document.getElementById('adminServicesList').innerHTML = state.services.map(s => `
-      <div class="service-card" style="cursor:default;">
-        <div><div class="service-name">${s.name}</div><div class="service-meta">⏱ ${s.duration} мин • ${s.price} ${state.currency}</div></div>
-        <button class="btn-sm btn-danger-soft" onclick="deleteService('${s.id}')">Удалить</button>
-      </div>`).join('');
-
-    document.getElementById('adminMastersList').innerHTML = state.masters.map(m => `
-      <div class="service-card" style="cursor:default;">
-        <div>${m.avatar} <b>${m.name}</b></div>
-        <button class="btn-sm btn-danger-soft" onclick="deleteMaster('${m.id}')">Удалить</button>
-      </div>`).join('');
-
-    renderScheduleAdmin();
+    renderAll();
   }
 
   async function cancelBooking(id) {
@@ -1007,7 +984,7 @@ document.getElementById('nichePresetsBar').classList.toggle('hidden', !showPrese
   function addNewMaster() {
     const name = document.getElementById('newMasterName').value.trim();
     if (!name) return;
-    const m = { id: 'mst-' + Date.now(), name, role: 'Специалист', avatar: '👤' };
+    const m = { id: 'mst-' + Date.now(), name, role: 'Специалист', avatar: '👤', workDays: [...state.workDays] };
     state.masters.push(m);
     if (!state.selectedMasterId) state.selectedMasterId = m.id;
     document.getElementById('newMasterName').value = '';
