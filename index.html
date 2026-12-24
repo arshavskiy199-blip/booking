@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Онлайн-запись — Mini App</title>
+  <title>Онлайн-запись</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    /* === 1. БАЗОВЫЕ ЦВЕТА И ШАПКА === */
     :root {
       --bg: #0f172a; --card: #1e293b; --card-alt: #0b1120; --border: #334155;
       --accent: #6366f1; --accent-soft: rgba(99, 102, 241, 0.16); --accent-text: #a5b4fc;
@@ -24,10 +25,15 @@
     .mode-switch { display: flex; background: var(--bg); padding: 3px; border-radius: 10px; border: 1px solid var(--border); flex-shrink: 0; }
     .mode-btn { border: none; background: transparent; color: var(--muted); padding: 6px 10px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
     .mode-btn.active { background: var(--accent); color: #fff; }
+    .client-nav { display: flex; gap: 8px; margin-top: 10px; }
+    .client-nav-btn { flex: 1; padding: 8px; border-radius: 9px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; text-align: center; }
+    .client-nav-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
     .niche-bar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 10px; }
     .niche-bar::-webkit-scrollbar { display: none; }
     .niche-chip { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 5px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .niche-chip.active { border-color: var(--accent); color: var(--text); background: var(--accent-soft); }
+    /* КОНЕЦ БЛОКА 1 */
+    /* === 2. КАРТОЧКИ, КАЛЕНДАРЬ И КНОПКИ === */
     .container { max-width: 520px; margin: 0 auto; padding: 16px; }
     .step-section { margin-bottom: 20px; }
     .step-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -59,6 +65,8 @@
     .slot-btn { background: var(--card); border: 1.5px solid var(--border); color: var(--text); padding: 10px 4px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; }
     .slot-btn.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
     .slot-btn.booked { background: var(--card-alt); border-color: transparent; color: var(--muted); opacity: 0.45; text-decoration: line-through; cursor: not-allowed; }
+    /* КОНЕЦ БЛОКА 2 */
+    /* === 3. ФОРМЫ, АДМИНКА И УВЕДОМЛЕНИЯ === */
     .input-group { display: flex; flex-direction: column; gap: 10px; }
     .field { width: 100%; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 11px 13px; border-radius: 10px; font-size: 14px; outline: none; }
     .field:focus { border-color: var(--accent); }
@@ -96,10 +104,13 @@
     .hidden { display: none !important; }
     input[type="file"] { display: none; }
     .loader-bar { text-align: center; padding: 8px; font-size: 12px; color: var(--accent-text); background: var(--accent-soft); }
+    .cancel-note { font-size: 11px; color: var(--muted); margin-top: 8px; background: var(--card-alt); padding: 8px; border-radius: 8px; }
   </style>
 </head>
+<!-- КОНЕЦ БЛОКА 3 -->
 <body>
 
+<!-- === 4. ЭКРАН КЛИЕНТА (ШАПКА, ЗАПИСЬ, МОИ ЗАПИСИ) === -->
 <div id="syncBanner" class="loader-bar hidden">⏳ Синхронизация расписания...</div>
 
 <header>
@@ -116,6 +127,10 @@
       <button class="mode-btn" id="btnAdminMode" onclick="switchMode('admin')">Мастер</button>
     </div>
   </div>
+  <div class="client-nav" id="clientNavBar">
+    <button class="client-nav-btn active" id="navNewBooking" onclick="switchClientSubTab('new')">✨ Записаться</button>
+    <button class="client-nav-btn" id="navMyBookings" onclick="switchClientSubTab('my')">📅 Мои записи (<span id="myBookingsCount">0</span>)</button>
+  </div>
   <div class="niche-bar hidden" id="nichePresetsBar">
     <button class="niche-chip active" onclick="loadNiche('nails', this)">💅 Маникюр</button>
     <button class="niche-chip" onclick="loadNiche('barber', this)">💈 Барбершоп</button>
@@ -125,37 +140,43 @@
 </header>
 
 <div class="container" id="clientView">
-  <div class="step-section">
-    <div class="step-title"><span class="step-num">1</span> Выберите услугу</div>
-    <div class="services-list" id="servicesList"></div>
-  </div>
+  <div id="clientNewBookingTab">
+    <div class="step-section">
+      <div class="step-title"><span class="step-num">1</span> Выберите услугу</div>
+      <div class="services-list" id="servicesList"></div>
+    </div>
 
-  <div class="step-section" id="mastersSection">
-    <div class="step-title"><span class="step-num">2</span> Специалист</div>
-    <div class="masters-grid" id="mastersList"></div>
-  </div>
+    <div class="step-section" id="mastersSection">
+      <div class="step-title"><span class="step-num">2</span> Специалист</div>
+      <div class="masters-grid" id="mastersList"></div>
+    </div>
 
-  <div class="step-section">
-    <div class="step-title"><span class="step-num" id="dateStepNum">3</span> Дата и время</div>
-    <div class="calendar-box">
-      <div class="cal-nav">
-        <button class="cal-arrow" id="prevMonthBtn" onclick="changeMonth(-1)">‹</button>
-        <div class="cal-month-title" id="calMonthTitle"></div>
-        <button class="cal-arrow" id="nextMonthBtn" onclick="changeMonth(1)">›</button>
+    <div class="step-section">
+      <div class="step-title"><span class="step-num" id="dateStepNum">3</span> Дата и время</div>
+      <div class="calendar-box">
+        <div class="cal-nav">
+          <button class="cal-arrow" id="prevMonthBtn" onclick="changeMonth(-1)">‹</button>
+          <div class="cal-month-title" id="calMonthTitle"></div>
+          <button class="cal-arrow" id="nextMonthBtn" onclick="changeMonth(1)">›</button>
+        </div>
+        <div class="cal-weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+        <div class="cal-days" id="calDaysGrid"></div>
       </div>
-      <div class="cal-weekdays"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
-      <div class="cal-days" id="calDaysGrid"></div>
+      <div class="slots-grid" id="slotsList"></div>
     </div>
-    <div class="slots-grid" id="slotsList"></div>
+
+    <div class="step-section">
+      <div class="step-title"><span class="step-num" id="contactStepNum">4</span> Ваши контакты</div>
+      <div class="input-group">
+        <input type="text" id="clientName" class="field" placeholder="Ваше имя">
+        <input type="tel" id="clientPhone" class="field" placeholder="+375 (29) 000-00-00">
+        <input type="text" id="clientComment" class="field" placeholder="Комментарий (необязательно)">
+      </div>
+    </div>
   </div>
 
-  <div class="step-section">
-    <div class="step-title"><span class="step-num" id="contactStepNum">4</span> Ваши контакты</div>
-    <div class="input-group">
-      <input type="text" id="clientName" class="field" placeholder="Ваше имя">
-      <input type="tel" id="clientPhone" class="field" placeholder="+375 (29) 000-00-00">
-      <input type="text" id="clientComment" class="field" placeholder="Комментарий (необязательно)">
-    </div>
+  <div id="clientMyBookingsTab" class="hidden">
+    <div id="myBookingsList"></div>
   </div>
 </div>
 
@@ -168,7 +189,8 @@
     <button class="btn-main" id="submitBookingBtn" onclick="confirmBooking()" disabled>Записаться</button>
   </div>
 </div>
-
+<!-- КОНЕЦ БЛОКА 4 -->
+<!-- === 5. ПАНЕЛЬ МАСТЕРА / АДМИНКА === -->
 <div class="container hidden" id="adminView">
   <button class="btn-save" id="saveConfigBtn" onclick="saveConfigToCloud()">💾 Сохранить все настройки в облако</button>
 
@@ -214,9 +236,7 @@
     </div>
 
     <div class="admin-box">
-      <div class="admin-box-title">
-        <span>🕒 Слоты (нажмите, чтобы вкл/выкл)</span>
-      </div>
+      <div class="admin-box-title"><span>🕒 Слоты (нажмите, чтобы вкл/выкл)</span></div>
       <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">Отключите перерывы (например, обед) или добавьте своё время вручную:</div>
       <div class="slots-grid" id="adminSlotsGrid" style="margin-bottom: 12px;"></div>
       <div style="display: flex; gap: 8px;">
@@ -298,9 +318,11 @@
     <button class="btn-main" style="width: 100%;" onclick="closeSuccessModal()">Отлично</button>
   </div>
 </div>
-
+<!-- КОНЕЦ БЛОКА 5 -->
 <script>
+  // === 6. НАСТРОЙКИ ПОДКЛЮЧЕНИЯ, ТЕМЫ И ШАБЛОНЫ ===
   const API_BASE = 'https://booking-bot.arshavskiy199.workers.dev';
+  const TIMEZONE_OFFSET_HOURS = 3; // Минск / Москва (UTC+3)
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   let currentUserId = '';
   let isAdminUser = false;
@@ -345,29 +367,36 @@
     document.documentElement.style.setProperty('--accent-soft', hex + '26');
   }
 
-     const NICHES = {
+  const NICHES = {
     nails: { theme: 'roseBeauty', icon: '💅', name: 'LUNA NAILS STUDIO', address: 'ул. Первомайская, 28', currency: 'BYN', workDays: new Array(1,2,3,4,5,6), masters: [{id:'m1',name:'Анна',role:'Топ-мастер',avatar:'👩🏼'},{id:'m2',name:'Катя',role:'Мастер',avatar:'👩🏻'}], services: [{id:'s1',name:'Маникюр + гель-лак',duration:90,price:55},{id:'s2',name:'Комби-маникюр',duration:45,price:30}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:false},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
     barber: { theme: 'goldBarber', icon: '💈', name: 'BROTHERHOOD BARBER', address: 'пр-т Мира, 14', currency: 'BYN', workDays: new Array(1,2,3,4,5,6,0), masters: [{id:'b1',name:'Артём',role:'Старший барбер',avatar:'🧔🏻'},{id:'b2',name:'Максим',role:'Барбер',avatar:'👨🏻'}], services: [{id:'bs1',name:'Мужская стрижка',duration:45,price:35},{id:'bs2',name:'Стрижка + борода',duration:75,price:55}], slots: [{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:false},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] },
-    carwash: { theme: 'darkIndigo', icon: '🚗', name: 'AQUA DETAILING', address: 'ул. Космонавтов, 5', currency: 'BYN', workDays: new Array(1,2,3,4,5,6,0), masters: [], services: [{id:'cw1',name:'Комплексная мойка',duration:60,price:45},{id:'cw2',name:'Нано-мойка + воск',duration:90,price:70}], slots: [{time:'09:00',enabled:true},{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true}] },
-    tutor: { theme: 'lightClean', icon: '📚', name: 'ENGLISH WITH ELENA', address: 'Онлайн в Zoom / Telegram', currency: 'BYN', workDays: new Array(1,2,3,4,5), masters: [], services: [{id:'t1',name:'Пробный урок (40 мин)',duration:40,price:15},{id:'t2',name:'Занятие (60 мин)',duration:60,price:35}], slots: [{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] }
+    carwash: { theme: 'darkIndigo', icon: '🚗', name: 'AQUA DETAILING', address: 'ул. Космонавтов, 5', currency: 'BYN', workDays: new Array(1,2,3,4,5,6,0), masters: new Array(), services: [{id:'cw1',name:'Комплексная мойка',duration:60,price:45},{id:'cw2',name:'Нано-мойка + воск',duration:90,price:70}], slots: [{time:'09:00',enabled:true},{time:'10:00',enabled:true},{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'13:00',enabled:true},{time:'14:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true}] },
+    tutor: { theme: 'lightClean', icon: '📚', name: 'ENGLISH WITH ELENA', address: 'Онлайн в Zoom / Telegram', currency: 'BYN', workDays: new Array(1,2,3,4,5), masters: new Array(), services: [{id:'t1',name:'Пробный урок (40 мин)',duration:40,price:15},{id:'t2',name:'Занятие (60 мин)',duration:60,price:35}], slots: [{time:'11:00',enabled:true},{time:'12:00',enabled:true},{time:'15:00',enabled:true},{time:'16:00',enabled:true},{time:'17:00',enabled:true},{time:'18:00',enabled:true},{time:'19:00',enabled:true}] }
   };
-
+  // КОНЕЦ БЛОКА 6
+  // === 7. СОСТОЯНИЕ ПРИЛОЖЕНИЯ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ ===
   let state = {
     bizName: '', bizAddress: '', bizIcon: '💅', bizLogoDataUrl: null, currency: 'BYN', customAccent: null,
-    workDays: new Array(1,2,3,4,5,6), services: [], masters: [],
-    slots: [],
+    workDays: new Array(1,2,3,4,5,6), services: new Array(), masters: new Array(),
+    slots: new Array(),
     blockedByDate: {},
     selectedServiceId: null, selectedMasterId: null, selectedDate: null, selectedTime: null,
     calYear: new Date().getFullYear(), calMonth: new Date().getMonth(),
-    bookings: []
+    bookings: new Array()
   };
 
-  const MONTHS_NOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-  const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  const MONTHS_NOM = new Array('Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь');
+  const MONTHS_GEN = new Array('января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря');
 
   function toMinutes(t) {
     const [h, m] = t.split(':').map(Number);
     return h * 60 + m;
+  }
+
+  function getVisitTimestampMs(dateStr, timeStr) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const [hh, mm] = timeStr.split(':').map(Number);
+    return Date.UTC(y, m - 1, d, hh - TIMEZONE_OFFSET_HOURS, mm, 0);
   }
 
   function formatIsoDate(d) {
@@ -466,18 +495,10 @@
     btn.disabled = true;
 
     const configToSave = {
-      themeKey: currentThemeKey,
-      customAccent: state.customAccent,
-      bizName: state.bizName,
-      bizAddress: state.bizAddress,
-      bizIcon: state.bizIcon,
-      bizLogoDataUrl: state.bizLogoDataUrl,
-      currency: state.currency,
-      workDays: state.workDays,
-      services: state.services,
-      masters: state.masters,
-      slots: state.slots,
-      blockedByDate: state.blockedByDate
+      themeKey: currentThemeKey, customAccent: state.customAccent, bizName: state.bizName,
+      bizAddress: state.bizAddress, bizIcon: state.bizIcon, bizLogoDataUrl: state.bizLogoDataUrl,
+      currency: state.currency, workDays: state.workDays, services: state.services,
+      masters: state.masters, slots: state.slots, blockedByDate: state.blockedByDate
     };
 
     try {
@@ -499,131 +520,8 @@
       btn.innerText = oldText; btn.disabled = false;
     }
   }
-
-  function renderBrandHeader() {
-    document.getElementById('headerName').innerText = state.bizName || 'Название компании';
-    document.getElementById('headerAddress').innerText = state.bizAddress || 'Онлайн-запись';
-    const hLogo = document.getElementById('headerLogo'), aLogo = document.getElementById('adminLogoPreview');
-    if (state.bizLogoDataUrl) {
-      hLogo.innerHTML = aLogo.innerHTML = `<img src="${state.bizLogoDataUrl}">`;
-    } else {
-      hLogo.innerText = aLogo.innerText = state.bizIcon || '✨';
-    }
-  }
-
-  function updateBusinessInfo() {
-    state.bizName = document.getElementById('bizNameInput').value;
-    state.bizAddress = document.getElementById('bizAddressInput').value;
-    state.bizIcon = document.getElementById('bizIconInput').value;
-    state.currency = document.getElementById('bizCurrencyInput').value;
-    renderBrandHeader(); renderServices(); updateSummary(); renderAdmin();
-  }
-
-  document.getElementById('uploadLogoInput').addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        const c = document.createElement('canvas'); c.width = 200; c.height = 200;
-        const m = Math.min(img.width, img.height);
-        c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, 200, 200);
-        state.bizLogoDataUrl = c.toDataURL('image/png');
-        renderBrandHeader();
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-  });
-  function clearLogoImage() { state.bizLogoDataUrl = null; renderBrandHeader(); }
-
-  function generateSlotsFromRange() {
-    const startStr = document.getElementById('genStartTime').value;
-    const endStr = document.getElementById('genEndTime').value;
-    const step = parseInt(document.getElementById('genStepMins').value, 10);
-    if (!startStr || !endStr || isNaN(step)) return;
-
-    let cur = toMinutes(startStr);
-    const end = toMinutes(endStr);
-    if (cur >= end) return alert('Время начала должно быть раньше конца дня');
-
-    const newSlots = [];
-    while (cur <= end) {
-      const hh = String(Math.floor(cur / 60)).padStart(2, '0');
-      const mm = String(cur % 60).padStart(2, '0');
-      newSlots.push({ time: `${hh}:${mm}`, enabled: true });
-      cur += step;
-    }
-    state.slots = newSlots;
-    state.selectedTime = null;
-    renderAll();
-  }
-
-  function toggleGlobalSlot(idx) {
-    state.slots[idx].enabled = !state.slots[idx].enabled;
-    if (!state.slots[idx].enabled && state.selectedTime === state.slots[idx].time) {
-      state.selectedTime = null;
-    }
-    renderAll();
-  }
-
-  function addCustomSlot() {
-    const t = document.getElementById('customSlotInput').value;
-    if (!t) return;
-    if (!state.slots.some(s => s.time === t)) {
-      state.slots.push({ time: t, enabled: true });
-      state.slots.sort((a, b) => a.time.localeCompare(b.time));
-      renderAll();
-    }
-  }
-
-  function toggleDateBlockSlot(time) {
-    const d = document.getElementById('blockDateInput').value;
-    if (!d) return;
-    if (!state.blockedByDate[d]) state.blockedByDate[d] = [];
-    if (state.blockedByDate[d].includes(time)) {
-      state.blockedByDate[d] = state.blockedByDate[d].filter(x => x !== time);
-    } else {
-      state.blockedByDate[d].push(time);
-      if (state.selectedDate === d && state.selectedTime === time) state.selectedTime = null;
-    }
-    renderAll();
-  }
-
-  function renderScheduleAdmin() {
-    const daysOrder = [{d:1,l:'Пн'},{d:2,l:'Вт'},{d:3,l:'Ср'},{d:4,l:'Чт'},{d:5,l:'Пт'},{d:6,l:'Сб'},{d:0,l:'Вс'}];
-    document.getElementById('workDaysGrid').innerHTML = daysOrder.map(x => `
-      <button class="day-toggle-btn ${state.workDays.includes(x.d)?'active':''}" onclick="toggleWorkDay(${x.d})">${x.l}</button>
-    `).join('');
-
-    document.getElementById('adminSlotsGrid').innerHTML = state.slots.map((s, idx) => `
-      <button class="admin-slot-chip ${s.enabled ? '' : 'off'}" onclick="toggleGlobalSlot(${idx})">${s.time}</button>
-    `).join('');
-
-    renderDayBlocksGrid();
-  }
-
-  function renderDayBlocksGrid() {
-    const d = document.getElementById('blockDateInput').value;
-    const blocked = state.blockedByDate[d] || [];
-    const activeSlots = state.slots.filter(s => s.enabled);
-    document.getElementById('dayBlocksGrid').innerHTML = activeSlots.map(s => {
-      const isBlocked = blocked.includes(s.time);
-      return `<button class="admin-slot-chip ${isBlocked ? 'off' : ''}" onclick="toggleDateBlockSlot('${s.time}')">${s.time}</button>`;
-    }).join('');
-  }
-
-  function toggleWorkDay(dow) {
-    if (state.workDays.includes(dow)) {
-      if (state.workDays.length <= 1) return;
-      state.workDays = state.workDays.filter(d => d !== dow);
-    } else {
-      state.workDays.push(dow);
-    }
-    renderAll();
-  }
-
+  // КОНЕЦ БЛОКА 7
+  // === 8. КАЛЕНДАРЬ, СЛОТЫ И СОЗДАНИЕ ЗАПИСИ КЛИЕНТОМ ===
   function changeMonth(delta) {
     state.calMonth += delta;
     if (state.calMonth > 11) { state.calMonth = 0; state.calYear++; }
@@ -695,7 +593,7 @@
   function renderSlots() {
     const container = document.getElementById('slotsList');
     const visibleSlots = state.slots.filter(s => s.enabled);
-    const blockedToday = state.blockedByDate[state.selectedDate] || [];
+    const blockedToday = state.blockedByDate[state.selectedDate] || new Array();
     const currentSrv = state.services.find(s => s.id === state.selectedServiceId);
     const srvDuration = Number(currentSrv?.duration) || 60;
 
@@ -751,19 +649,13 @@
     btn.innerText = '⏳ Запись...';
 
     const newBooking = {
-      id: 'bk-' + Date.now(),
-      serviceName: srv.name,
-      duration: srv.duration || 60,
-      price: srv.price,
-      currency: state.currency,
-      masterId: master?.id || null,
-      masterName: master?.name || 'Специалист',
-      date: state.selectedDate,
-      time: state.selectedTime,
+      id: 'bk-' + Date.now(), clientId: currentUserId, serviceName: srv.name,
+      duration: srv.duration || 60, price: srv.price, currency: state.currency,
+      masterId: master?.id || null, masterName: master?.name || 'Специалист',
+      date: state.selectedDate, time: state.selectedTime,
       clientName: document.getElementById('clientName').value.trim() || 'Клиент',
       clientPhone: document.getElementById('clientPhone').value.trim() || 'Не указан',
-      comment: document.getElementById('clientComment').value.trim(),
-      status: 'confirmed'
+      comment: document.getElementById('clientComment').value.trim(), status: 'confirmed'
     };
 
     try {
@@ -793,20 +685,234 @@
     }
   }
   function closeSuccessModal() { document.getElementById('successModal').style.display = 'none'; }
+  // КОНЕЦ БЛОКА 8
+  // === 9. МОИ ЗАПИСИ КЛИЕНТА (ОТМЕНА НЕ ПОЗЖЕ ЧЕМ ЗА 2 ЧАСА) ===
+  function switchClientSubTab(tab) {
+    const isNew = tab === 'new';
+    document.getElementById('navNewBooking').classList.toggle('active', isNew);
+    document.getElementById('navMyBookings').classList.toggle('active', !isNew);
+    document.getElementById('clientNewBookingTab').classList.toggle('hidden', !isNew);
+    document.getElementById('clientBottomBar').classList.toggle('hidden', !isNew);
+    document.getElementById('clientMyBookingsTab').classList.toggle('hidden', isNew);
+    if (!isNew) renderClientMyBookings();
+  }
 
+  function renderClientMyBookings() {
+    const myList = state.bookings.filter(b => currentUserId && String(b.clientId) === currentUserId);
+    const activeCount = myList.filter(b => b.status === 'confirmed' && getVisitTimestampMs(b.date, b.time) > Date.now()).length;
+    document.getElementById('myBookingsCount').innerText = activeCount;
+
+    const container = document.getElementById('myBookingsList');
+    if (!myList.length) {
+      container.innerHTML = '<div style="text-align:center;color:var(--muted);padding:30px 10px;">У вас пока нет записей</div>';
+      return;
+    }
+
+    container.innerHTML = myList.map(b => {
+      const visitMs = getVisitTimestampMs(b.date, b.time);
+      const diffHours = (visitMs - Date.now()) / (1000 * 60 * 60);
+      const isFuture = diffHours > 0;
+      const canCancel = b.status === 'confirmed' && diffHours >= 2;
+
+      let statusHtml = '';
+      if (b.status === 'cancelled') {
+        statusHtml = '<span class="status-badge status-cancelled">Отменена</span>';
+      } else if (!isFuture) {
+        statusHtml = '<span class="status-badge" style="background:var(--card-alt);color:var(--muted);">Завершена</span>';
+      } else {
+        statusHtml = '<span class="status-badge status-confirmed">Активна</span>';
+      }
+
+      let actionHtml = '';
+      if (b.status === 'confirmed' && isFuture) {
+        if (canCancel) {
+          actionHtml = `<button class="btn-sm btn-danger-soft" style="width:100%;margin-top:10px;" onclick="cancelMyBooking('${b.id}')">❌ Отменить запись</button>`;
+        } else {
+          actionHtml = `<div class="cancel-note">⏳ До визита осталось менее 2 часов — самостоятельная отмена недоступна. Пожалуйста, свяжитесь с мастером напрямую.</div>`;
+        }
+      }
+
+      return `
+        <div class="booking-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div>
+              <b>📅 ${formatReadableDate(b.date)} в ${b.time}</b>
+              <div style="font-size:13px;color:var(--accent-text);margin-top:2px;">${b.serviceName} (${b.price} ${b.currency || state.currency})</div>
+            </div>
+            ${statusHtml}
+          </div>
+          <div style="font-size:12px;color:var(--muted);">👤 Специалист: ${b.masterName} • ⏱ ${b.duration || 60} мин</div>
+          ${actionHtml}
+        </div>`;
+    }).join('');
+  }
+
+  async function cancelMyBooking(id) {
+    if (!confirm('Вы уверены, что хотите отменить эту запись?')) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: currentUserId, bookingId: id })
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        alert(data.error || 'Не удалось отменить запись');
+        return;
+      }
+      state.bookings = data.bookings;
+      renderAll();
+    } catch (e) {
+      alert('Ошибка сети при отмене записи');
+    }
+  }
+  // КОНЕЦ БЛОКА 9
+  // === 10А. БРЕНДИНГ И НАСТРОЙКА РАСПИСАНИЯ В АДМИНКЕ ===
+  function renderBrandHeader() {
+    document.getElementById('headerName').innerText = state.bizName || 'Название компании';
+    document.getElementById('headerAddress').innerText = state.bizAddress || 'Онлайн-запись';
+    const hLogo = document.getElementById('headerLogo'), aLogo = document.getElementById('adminLogoPreview');
+    if (state.bizLogoDataUrl) {
+      hLogo.innerHTML = aLogo.innerHTML = `<img src="${state.bizLogoDataUrl}">`;
+    } else {
+      hLogo.innerText = aLogo.innerText = state.bizIcon || '✨';
+    }
+  }
+
+  function updateBusinessInfo() {
+    state.bizName = document.getElementById('bizNameInput').value;
+    state.bizAddress = document.getElementById('bizAddressInput').value;
+    state.bizIcon = document.getElementById('bizIconInput').value;
+    state.currency = document.getElementById('bizCurrencyInput').value;
+    renderBrandHeader(); renderServices(); updateSummary(); renderAdmin();
+  }
+
+  document.getElementById('uploadLogoInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas'); c.width = 200; c.height = 200;
+        const m = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width-m)/2, (img.height-m)/2, m, m, 0, 0, 200, 200);
+        state.bizLogoDataUrl = c.toDataURL('image/png');
+        renderBrandHeader();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  function clearLogoImage() { state.bizLogoDataUrl = null; renderBrandHeader(); }
+
+  function generateSlotsFromRange() {
+    const startStr = document.getElementById('genStartTime').value;
+    const endStr = document.getElementById('genEndTime').value;
+    const step = parseInt(document.getElementById('genStepMins').value, 10);
+    if (!startStr || !endStr || isNaN(step)) return;
+
+    let cur = toMinutes(startStr);
+    const end = toMinutes(endStr);
+    if (cur >= end) return alert('Время начала должно быть раньше конца дня');
+
+    const newSlots = new Array();
+    while (cur <= end) {
+      const hh = String(Math.floor(cur / 60)).padStart(2, '0');
+      const mm = String(cur % 60).padStart(2, '0');
+      newSlots.push({ time: `${hh}:${mm}`, enabled: true });
+      cur += step;
+    }
+    state.slots = newSlots;
+    state.selectedTime = null;
+    renderAll();
+  }
+
+  function toggleGlobalSlot(idx) {
+    state.slots[idx].enabled = !state.slots[idx].enabled;
+    if (!state.slots[idx].enabled && state.selectedTime === state.slots[idx].time) {
+      state.selectedTime = null;
+    }
+    renderAll();
+  }
+
+  function addCustomSlot() {
+    const t = document.getElementById('customSlotInput').value;
+    if (!t) return;
+    if (!state.slots.some(s => s.time === t)) {
+      state.slots.push({ time: t, enabled: true });
+      state.slots.sort((a, b) => a.time.localeCompare(b.time));
+      renderAll();
+    }
+  }
+
+  function toggleDateBlockSlot(time) {
+    const d = document.getElementById('blockDateInput').value;
+    if (!d) return;
+    if (!state.blockedByDate[d]) state.blockedByDate[d] = new Array();
+    if (state.blockedByDate[d].includes(time)) {
+      state.blockedByDate[d] = state.blockedByDate[d].filter(x => x !== time);
+    } else {
+      state.blockedByDate[d].push(time);
+      if (state.selectedDate === d && state.selectedTime === time) state.selectedTime = null;
+    }
+    renderAll();
+  }
+
+  function renderScheduleAdmin() {
+    const daysOrder = new Array({d:1,l:'Пн'},{d:2,l:'Вт'},{d:3,l:'Ср'},{d:4,l:'Чт'},{d:5,l:'Пт'},{d:6,l:'Сб'},{d:0,l:'Вс'});
+    document.getElementById('workDaysGrid').innerHTML = daysOrder.map(x => `
+      <button class="day-toggle-btn ${state.workDays.includes(x.d)?'active':''}" onclick="toggleWorkDay(${x.d})">${x.l}</button>
+    `).join('');
+
+    document.getElementById('adminSlotsGrid').innerHTML = state.slots.map((s, idx) => `
+      <button class="admin-slot-chip ${s.enabled ? '' : 'off'}" onclick="toggleGlobalSlot(${idx})">${s.time}</button>
+    `).join('');
+
+    renderDayBlocksGrid();
+  }
+
+  function renderDayBlocksGrid() {
+    const d = document.getElementById('blockDateInput').value;
+    const blocked = state.blockedByDate[d] || new Array();
+    const activeSlots = state.slots.filter(s => s.enabled);
+    document.getElementById('dayBlocksGrid').innerHTML = activeSlots.map(s => {
+      const isBlocked = blocked.includes(s.time);
+      return `<button class="admin-slot-chip ${isBlocked ? 'off' : ''}" onclick="toggleDateBlockSlot('${s.time}')">${s.time}</button>`;
+    }).join('');
+  }
+
+  function toggleWorkDay(dow) {
+    if (state.workDays.includes(dow)) {
+      if (state.workDays.length <= 1) return;
+      state.workDays = state.workDays.filter(d => d !== dow);
+    } else {
+      state.workDays.push(dow);
+    }
+    renderAll();
+  }
+  // КОНЕЦ БЛОКА 10А
+  // === 10Б. ВКЛАДКИ АДМИНКИ, УСЛУГИ, МАСТЕРА И ЗАПУСК ===
   function switchMode(mode) {
     const isClient = mode === 'client';
     document.getElementById('btnClientMode').classList.toggle('active', isClient);
     document.getElementById('btnAdminMode').classList.toggle('active', !isClient);
     document.getElementById('clientView').classList.toggle('hidden', !isClient);
-    document.getElementById('clientBottomBar').classList.toggle('hidden', !isClient);
+    document.getElementById('clientNavBar').classList.toggle('hidden', !isClient);
     document.getElementById('adminView').classList.toggle('hidden', isClient);
     document.getElementById('nichePresetsBar').classList.toggle('hidden', isClient);
-    if (!isClient) renderAdmin();
+
+    if (isClient) {
+      const isNewTab = document.getElementById('navNewBooking').classList.contains('active');
+      document.getElementById('clientBottomBar').classList.toggle('hidden', !isNewTab);
+    } else {
+      document.getElementById('clientBottomBar').classList.add('hidden');
+      renderAdmin();
+    }
   }
 
   function switchAdminTab(tab) {
-    ['bookings','schedule','services','brand'].forEach(t => {
+    new Array('bookings','schedule','services','brand').forEach(t => {
       document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
       document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab').classList.toggle('hidden', t !== tab);
     });
@@ -888,7 +994,7 @@
   }
 
   function renderAll() {
-    renderServices(); renderMasters(); renderCalendar(); renderSlots(); updateSummary(); renderAdmin();
+    renderServices(); renderMasters(); renderCalendar(); renderSlots(); updateSummary(); renderAdmin(); renderClientMyBookings();
   }
 
   initAppFromCloud();
