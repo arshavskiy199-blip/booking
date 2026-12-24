@@ -936,6 +936,80 @@
     }
     renderAll();
   }
+  function switchMode(mode) {
+    const isClient = mode === 'client';
+    document.getElementById('btnClientMode').classList.toggle('active', isClient);
+    document.getElementById('btnAdminMode').classList.toggle('active', !isClient);
+    document.getElementById('clientView').classList.toggle('hidden', !isClient);
+    document.getElementById('clientNavBar').classList.toggle('hidden', !isClient);
+    document.getElementById('adminView').classList.toggle('hidden', isClient);
+
+    const showPresets = !isClient && (currentUserId === DEV_ID || !(tg && tg.initData));
+    document.getElementById('nichePresetsBar').classList.toggle('hidden', !showPresets);
+
+    if (isClient) {
+      const isNewTab = document.getElementById('navNewBooking').classList.contains('active');
+      document.getElementById('clientBottomBar').classList.toggle('hidden', !isNewTab);
+    } else {
+      document.getElementById('clientBottomBar').classList.add('hidden');
+      renderAdmin();
+    }
+  }
+
+  function switchAdminTab(tab) {
+    new Array('bookings','schedule','services','brand').forEach(t => {
+      document.getElementById('tab' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab').classList.toggle('hidden', t !== tab);
+    });
+  }
+
+  function renderAdmin() {
+    document.getElementById('bookingsCount').innerText = state.bookings.filter(b => b.status === 'confirmed').length;
+
+    const now = new Date();
+    const curPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('statMonthLabel').innerText = `Записей (${MONTHS_NOM[now.getMonth()].toLowerCase()})`;
+    const monthBookings = state.bookings.filter(b => b.status === 'confirmed' && b.date && b.date.startsWith(curPrefix));
+    const monthRevenue = monthBookings.reduce((sum, b) => sum + (Number(b.price) || 0), 0);
+    document.getElementById('statMonthCount').innerText = monthBookings.length;
+    document.getElementById('statMonthRevenue').innerText = `${monthRevenue} ${state.currency}`;
+
+    document.getElementById('adminBookingsList').innerHTML = state.bookings.length ? state.bookings.map(b => `
+      <div class="booking-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <div><b>📅 ${formatReadableDate(b.date)} • ${b.time}</b> (${b.duration || 60} мин)<div style="font-size:13px;color:var(--accent-text);">${b.serviceName} (${b.price} ${b.currency || state.currency})</div></div>
+          <span class="status-badge ${b.status==='confirmed'?'status-confirmed':'status-cancelled'}">${b.status==='confirmed'?'Активна':'Отменена'}</span>
+        </div>
+        <div style="font-size:13px;">👤 <b>${b.clientName}</b> • 📞 ${b.clientPhone}</div>
+        <div style="font-size:12px;color:var(--muted);margin-top:2px;">✂️ Мастер: ${b.masterName}</div>
+        ${b.comment ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;">💬 ${b.comment}</div>` : ''}
+        ${b.status==='confirmed' ? `<button class="btn-sm btn-danger-soft" style="width:100%;margin-top:8px;" onclick="cancelBooking('${b.id}')">❌ Отменить и освободить слот</button>` : ''}
+      </div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:20px;">Записей нет</div>';
+
+    document.getElementById('adminServicesList').innerHTML = state.services.map(s => `
+      <div class="service-card" style="cursor:default;">
+        <div><div class="service-name">${s.name}</div><div class="service-meta">⏱ ${s.duration} мин • ${s.price} ${state.currency}</div></div>
+        <button class="btn-sm btn-danger-soft" onclick="deleteService('${s.id}')">Удалить</button>
+      </div>`).join('');
+
+    const daysOrder = new Array({d:1,l:'Пн'},{d:2,l:'Вт'},{d:3,l:'Ср'},{d:4,l:'Чт'},{d:5,l:'Пт'},{d:6,l:'Сб'},{d:0,l:'Вс'});
+    document.getElementById('adminMastersList').innerHTML = state.masters.map(m => {
+      const mDays = Array.isArray(m.workDays) ? m.workDays : state.workDays;
+      return `
+        <div class="master-admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>${m.avatar} <b>${m.name}</b></div>
+            <button class="btn-sm btn-danger-soft" onclick="deleteMaster('${m.id}')">Удалить</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">Рабочие смены мастера:</div>
+          <div class="days-toggle-grid">
+            ${daysOrder.map(x => `<button class="day-toggle-btn ${mDays.includes(x.d)?'active':''}" onclick="toggleMasterWorkDay('${m.id}', ${x.d})">${x.l}</button>`).join('')}
+          </div>
+        </div>`;
+    }).join('');
+
+    renderScheduleAdmin();
+  }
   function toggleMasterWorkDay(masterId, dow) {
     const m = state.masters.find(x => x.id === masterId);
     if (!m) return;
